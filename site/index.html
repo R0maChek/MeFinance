@@ -1,0 +1,2064 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#07080a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="Личные финансы">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <title>MeFinance</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07080a;
+        --card: #101216;
+        --card-2: #16191f;
+        --card-active: #1d2129;
+        --line: rgba(255, 255, 255, 0.06);
+        --line-strong: rgba(255, 255, 255, 0.12);
+        --text: #f5f7fa;
+        --muted: #848d9c;
+        --dim: #545c69;
+        --mint: #2dd4bf;
+        --mint-soft: rgba(45, 212, 191, 0.12);
+        --coral: #fb7185;
+        --coral-soft: rgba(251, 113, 133, 0.12);
+        --sky: #60a5fa;
+        --sky-soft: rgba(96, 165, 250, 0.12);
+        --radius: 20px;
+        --nav-space: 96px;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+
+      [hidden] { display: none !important; }
+
+      html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        overscroll-behavior: none;
+      }
+
+      button, input, select {
+        font: inherit;
+        color: inherit;
+      }
+
+      input, select {
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      button {
+        border: 0;
+        background: none;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      .num { font-variant-numeric: tabular-nums; }
+
+      .app {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        margin: 0 auto;
+        background:
+          radial-gradient(60% 35% at 50% -5%, rgba(45, 212, 191, 0.07), transparent),
+          var(--bg);
+        overflow: hidden;
+      }
+
+      /* Header */
+      .topbar {
+        height: calc(58px + env(safe-area-inset-top));
+        padding: env(safe-area-inset-top) 20px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        z-index: 10;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+      }
+
+      .brand-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--mint);
+        box-shadow: 0 0 12px rgba(45, 212, 191, 0.6);
+      }
+
+      .hdr-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .hdr-pill {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background 140ms;
+      }
+
+      .hdr-pill:active { background: var(--card-2); }
+      .hdr-pill.icon { width: 32px; padding: 0; justify-content: center; }
+      .hdr-pill b { color: var(--text); font-weight: 600; }
+
+      .privacy-mode .secret { filter: blur(8px); }
+
+      /* Scroll views */
+      .views {
+        position: absolute;
+        inset: calc(58px + env(safe-area-inset-top)) 0 0 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: calc(var(--nav-space) + env(safe-area-inset-bottom));
+      }
+
+      .views::-webkit-scrollbar { display: none; }
+
+      .tab {
+        display: none;
+        padding: 6px 18px 24px;
+      }
+
+      .tab.active {
+        display: block;
+        animation: rise 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .page-title {
+        margin: 6px 2px 16px;
+      }
+
+      .page-title h1 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.7px;
+      }
+
+      .page-title p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* Hero balance card */
+      .hero {
+        position: relative;
+        padding: 24px 22px 20px;
+        border-radius: 26px;
+        background: linear-gradient(155deg, #151921 0%, #0e1015 100%);
+        border: 1px solid var(--line-strong);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.06),
+          0 20px 44px rgba(0, 0, 0, 0.45);
+      }
+
+      .hero-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .hero-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        letter-spacing: 0.2px;
+      }
+
+      .cur-seg {
+        display: inline-grid;
+        grid-template-columns: repeat(3, 30px);
+        padding: 3px;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.45);
+        border: 1px solid var(--line);
+      }
+
+      .cur-seg button {
+        height: 26px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--dim);
+      }
+
+      .cur-seg button.active {
+        background: var(--card-active);
+        color: var(--text);
+      }
+
+      .hero-sum {
+        margin-top: 12px;
+        font-size: 40px;
+        font-weight: 750;
+        letter-spacing: -1.6px;
+        line-height: 1.05;
+      }
+
+      .hero-sub {
+        display: flex;
+        gap: 18px;
+        margin-top: 20px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+
+      .hero-sub div span {
+        display: block;
+        font-size: 11px;
+        color: var(--dim);
+        margin-bottom: 2px;
+      }
+
+      .hero-sub div strong {
+        font-size: 14px;
+        font-weight: 600;
+        color: #d6dce6;
+      }
+
+      /* Action strip */
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .act-btn {
+        height: 58px;
+        border-radius: 18px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        transition: transform 120ms, background 140ms;
+      }
+
+      .act-btn:active { background: var(--card-2); transform: scale(0.97); }
+      .act-btn span { font-size: 16px; font-weight: 600; line-height: 1; }
+      .act-btn.income span { color: var(--mint); }
+      .act-btn.expense span { color: var(--coral); }
+      .act-btn.transfer span { color: var(--sky); }
+      .act-btn b { font-size: 11px; font-weight: 600; color: var(--muted); }
+
+      /* Section header */
+      .sec-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 24px 4px 10px;
+      }
+
+      .sec-head h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 650;
+        color: #cfd6e0;
+        letter-spacing: -0.1px;
+      }
+
+      .sec-link {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--mint);
+      }
+
+      /* Segmented */
+      .seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 14px;
+        background: var(--card);
+        border: 1px solid var(--line);
+      }
+
+      .seg button {
+        height: 34px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        transition: background 140ms, color 140ms;
+      }
+
+      .seg button.active {
+        background: var(--card-active);
+        color: var(--text);
+      }
+
+      /* Rows / Cards */
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 42px 1fr auto;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 18px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        cursor: pointer;
+        transition: background 130ms, transform 110ms;
+      }
+
+      .account-card {
+        position: relative;
+        min-height: 190px;
+        grid-template-columns: 1fr 48px;
+        align-content: stretch;
+        overflow: hidden;
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 22px;
+        padding: 16px 16px 14px;
+        box-shadow: 0 16px 36px rgba(0,0,0,0.28);
+      }
+
+      .account-card::after {
+        display: none;
+      }
+
+      .account-card .row-ico { display: none; }
+      .account-card .row-body {
+        position: absolute;
+        inset: 0;
+        display: block;
+      }
+      .account-card .row-val {
+        position: absolute;
+        left: 16px;
+        bottom: 14px;
+        z-index: 3;
+        font-size: 23px;
+        white-space: nowrap;
+      }
+      .accounts-toolbar {
+        display: grid;
+        grid-template-columns: 132px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 12px;
+      }
+      .seg.mini {
+        height: 38px;
+        grid-template-columns: 1fr 1fr;
+        padding: 3px;
+        border-radius: 11px;
+      }
+      .seg.mini button {
+        height: 32px;
+        padding: 0 7px;
+        border-radius: 8px;
+        font-size: 10px;
+      }
+      .search.mini {
+        height: 38px;
+        margin: 0;
+        font-size: 12px;
+      }
+      #account-list.accounts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .accounts-grid .account-card {
+        width: 100%;
+        min-height: 190px;
+        padding: 14px 12px 12px;
+        border-radius: 20px;
+      }
+      .accounts-grid .card-brand {
+        max-width: 110px;
+        font-size: 15px;
+        line-height: 1.08;
+      }
+      .accounts-grid .card-account-label {
+        max-width: 112px;
+        overflow: hidden;
+        font-size: 11px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .accounts-grid .card-chip {
+        width: 32px;
+        height: 23px;
+      }
+      .accounts-grid .card-number {
+        font-size: 11px;
+        letter-spacing: 1px;
+      }
+      .accounts-grid .card-meta {
+        min-width: 48px;
+        max-width: 48px;
+      }
+      .accounts-grid .card-type {
+        font-size: 8px;
+      }
+      .accounts-grid .row-val {
+        font-size: 18px;
+      }
+      .accounts-grid .card-circles {
+        transform: scale(0.72);
+        transform-origin: right bottom;
+      }
+      .card-brand {
+        position: absolute;
+        top: 18px;
+        left: 16px;
+        font-size: 16px;
+        line-height: 1;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+      }
+      .card-account-label {
+        position: absolute;
+        top: 52px;
+        left: 16px;
+        color: rgba(255,255,255,0.78);
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .card-chip {
+        position: absolute;
+        left: 16px;
+        bottom: 42px;
+        width: 38px;
+        height: 28px;
+        border: 1px solid rgba(255,255,255,0.28);
+        border-radius: 8px;
+        background:
+          linear-gradient(90deg, transparent 44%, rgba(255,255,255,0.18) 45%, rgba(255,255,255,0.18) 55%, transparent 56%),
+          linear-gradient(0deg, transparent 44%, rgba(255,255,255,0.18) 45%, rgba(255,255,255,0.18) 55%, transparent 56%),
+          linear-gradient(145deg, #d9dde2, #9aa2aa);
+        box-shadow: inset 0 0 0 1px rgba(20,20,20,0.16);
+      }
+      .card-number {
+        position: absolute;
+        left: 16px;
+        bottom: 82px;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 1.7px;
+      }
+      .card-meta {
+        position: absolute;
+        right: 14px;
+        bottom: 12px;
+        width: 84px;
+        height: 54px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: space-between;
+        min-width: 82px;
+      }
+      .card-type {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        font-size: 10px;
+        color: rgba(255,255,255,0.72);
+        font-weight: 700;
+        text-align: right;
+      }
+      .card-circles {
+        position: relative;
+        width: 48px;
+        height: 28px;
+      }
+      .card-circles i {
+        position: absolute;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #ef4f32;
+        opacity: 0.92;
+      }
+      .card-circles i:last-child {
+        right: 0;
+        background: #f6a51d;
+        mix-blend-mode: screen;
+      }
+      .account-card-paypal .card-meta,
+      .account-card-courseforge .card-meta {
+        left: 16px;
+        right: auto;
+        bottom: 64px;
+        width: 150px;
+        height: 18px;
+        align-items: flex-start;
+        justify-content: flex-start;
+      }
+      .account-card-paypal .card-circles,
+      .account-card-courseforge .card-circles {
+        display: none;
+      }
+      .account-card-monobank {
+        background: linear-gradient(145deg, #17191d 0%, #08090b 72%);
+        border-color: #34383d;
+      }
+      .account-card-privat {
+        background: linear-gradient(145deg, #2e5747 0%, #16382e 100%);
+      }
+      .account-card-paypal {
+        background: linear-gradient(145deg, #264a96 0%, #102861 100%);
+      }
+      .account-card-courseforge {
+        background: linear-gradient(145deg, #6d4b96 0%, #33244f 100%);
+      }
+      .account-card-cash {
+        background: linear-gradient(145deg, #71643a 0%, #3d3826 100%);
+      }
+      .account-card-cash {
+        background:
+          radial-gradient(circle at 72% 35%, rgba(255,255,255,0.07) 0 8%, transparent 8.5%),
+          repeating-radial-gradient(circle at 72% 35%, transparent 0 9px, rgba(255,255,255,0.025) 10px 11px),
+          linear-gradient(145deg, #2e5f79 0%, #173c56 100%);
+      }
+      .account-card-cash .card-circles,
+      .account-card-cash .card-chip {
+        display: none;
+      }
+      .account-card-monobank-angled .card-circles,
+      .account-card-monobank-angled .card-chip {
+        display: none;
+      }
+      .account-card-monobank-blue .card-circles {
+        display: none;
+      }
+      .account-card-savings-blue .card-circles,
+      .account-card-savings-purple .card-circles {
+        display: none;
+      }
+      .account-card-savings-blue .card-chip,
+      .account-card-savings-purple .card-chip {
+        display: none;
+      }
+      .account-card-paypal .card-chip,
+      .account-card-paypal .card-circles,
+      .account-card-courseforge .card-chip,
+      .account-card-courseforge .card-circles {
+        display: none;
+      }
+      .account-card-monobank-dark {
+        background:
+          radial-gradient(circle at 90% 20%, #2b3340 0, transparent 34%),
+          linear-gradient(145deg, #17191d 0%, #050608 78%);
+        border-color: #48505b;
+      }
+      .account-card-monobank {
+        background: linear-gradient(145deg, #f3f5f6 0%, #dfe4e7 100%);
+        border-color: #cbd2d7;
+        color: #17191d;
+      }
+      .account-card-monobank .card-type,
+      .account-card-monobank .card-number,
+      .account-card-monobank .row-val { color: #17191d; }
+      .account-card-monobank-angled {
+        background:
+          linear-gradient(128deg, transparent 0 50%, #111720 50% 100%),
+          linear-gradient(145deg, #16304e 0%, #09101b 100%);
+        border-color: #355b79;
+      }
+      .account-card-monobank-blue {
+        background:
+          linear-gradient(135deg, rgba(64,226,206,0.12), transparent 48%),
+          linear-gradient(145deg, #17383a 0%, #09151a 100%);
+        border-color: #55cfbd66;
+      }
+      .account-card-cash-green {
+        background:
+          radial-gradient(circle at 82% 18%, rgba(255,255,255,0.12), transparent 24%),
+          repeating-radial-gradient(circle at 75% 40%, transparent 0 10px, rgba(255,255,255,0.025) 11px 12px),
+          linear-gradient(145deg, #3f8067 0%, #173e33 100%);
+      }
+      .account-card-cash-gold {
+        background:
+          radial-gradient(circle at 82% 18%, rgba(255,255,255,0.14), transparent 22%),
+          repeating-radial-gradient(circle at 75% 40%, transparent 0 10px, rgba(255,255,255,0.025) 11px 12px),
+          linear-gradient(145deg, #9a8350 0%, #51452c 100%);
+      }
+      .account-card-cash-green .card-chip,
+      .account-card-cash-green .card-circles,
+      .account-card-cash-gold .card-chip,
+      .account-card-cash-gold .card-circles,
+      .account-card-cash .card-chip,
+      .account-card-cash .card-circles {
+        display: none;
+      }
+      .account-card-savings-blue {
+        background:
+          radial-gradient(circle at 82% 16%, rgba(118,190,255,0.24), transparent 28%),
+          linear-gradient(145deg, #2e72b8 0%, #153a67 100%);
+      }
+      .account-card-savings-purple {
+        background:
+          radial-gradient(circle at 82% 16%, rgba(190,150,255,0.18), transparent 28%),
+          linear-gradient(145deg, #7551a3 0%, #382650 100%);
+      }
+      .account-card-monobank-blue {
+        background:
+          linear-gradient(135deg, rgba(45,212,191,0.12), transparent 45%),
+          linear-gradient(145deg, #17313a 0%, #091117 85%);
+        border-color: #42d3cf55;
+      }
+      .account-card-privat {
+        background:
+          radial-gradient(circle at 84% 18%, #70aa72 0, transparent 28%),
+          linear-gradient(145deg, #446c4f 0%, #1d3f31 100%);
+      }
+      .account-card-savings-blue {
+        background:
+          radial-gradient(circle at 80% 20%, #58a5ff 0, transparent 36%),
+          linear-gradient(145deg, #1a568f 0%, #102a4d 100%);
+      }
+      .account-card-savings-purple {
+        background:
+          radial-gradient(circle at 78% 16%, #b58cff 0, transparent 34%),
+          linear-gradient(145deg, #60458d 0%, #2d2448 100%);
+      }
+
+      .row:active { background: var(--card-2); transform: scale(0.99); }
+
+      .row-ico {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        background: var(--card-2);
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .row-ico.income { background: var(--mint-soft); color: var(--mint); }
+      .row-ico.expense { background: var(--coral-soft); color: var(--coral); }
+      .row-ico.transfer { background: var(--sky-soft); color: var(--sky); }
+
+      .row-body { min-width: 0; }
+      .row-title {
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .row-sub {
+        margin-top: 2px;
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .row-val {
+        font-size: 14px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+
+      .row-val.income { color: var(--mint); }
+      .row-val.expense { color: var(--coral); }
+      .row-val.transfer { color: var(--sky); }
+
+      /* Progress cards */
+      .prog-card {
+        padding: 13px 14px;
+        border-radius: 18px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        cursor: pointer;
+      }
+
+      .prog-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+
+      .prog-top b { font-weight: 600; }
+      .prog-top span { font-size: 12px; color: var(--muted); }
+
+      .bar {
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+      }
+
+      .bar i {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--mint);
+      }
+
+      /* Stats summary */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .kpi {
+        padding: 14px 12px;
+        border-radius: 18px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        min-width: 0;
+      }
+
+      .kpi span {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .kpi strong {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .kpi.income strong { color: var(--mint); }
+      .kpi.expense strong { color: var(--coral); }
+
+      /* Search */
+      .search {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 14px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        outline: none;
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+
+      .search:focus { border-color: var(--line-strong); }
+
+      .empty {
+        padding: 24px 16px;
+        border-radius: 18px;
+        border: 1px dashed var(--line-strong);
+        text-align: center;
+        color: var(--dim);
+        font-size: 13px;
+      }
+
+      /* Floating bottom dock */
+      .dock-wrap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        display: flex;
+        justify-content: center;
+        padding: 0 16px;
+        pointer-events: none;
+        z-index: 20;
+      }
+
+      .dock {
+        pointer-events: auto;
+        width: min(370px, 100%);
+        height: 62px;
+        padding: 6px;
+        border-radius: 24px;
+        background: rgba(18, 20, 26, 0.84);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+        border: 1px solid var(--line-strong);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+      }
+
+      .dock-btn {
+        height: 48px;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        color: var(--dim);
+        font-size: 10px;
+        font-weight: 600;
+        transition: color 140ms, background 140ms;
+      }
+
+      .dock-btn.active {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .dock-btn .ico { font-size: 18px; line-height: 1; }
+
+      .dock-add {
+        justify-self: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 16px;
+        background: var(--text);
+        color: var(--bg);
+        font-size: 24px;
+        font-weight: 400;
+        display: grid;
+        place-items: center;
+        transition: transform 120ms;
+      }
+
+      .dock-add:active { transform: scale(0.92); }
+
+      /* Sheets */
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        align-items: flex-end;
+        background: rgba(0, 0, 0, 0.68);
+        backdrop-filter: blur(5px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 180ms ease;
+      }
+
+      .backdrop.open { opacity: 1; pointer-events: auto; }
+
+      .sheet {
+        position: relative;
+        width: 100%;
+        max-height: calc(100% - env(safe-area-inset-top) - 22px);
+        overflow-y: auto;
+        padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+        border-radius: 28px 28px 0 0;
+        background: #12151b;
+        border-top: 1px solid var(--line-strong);
+        transform: translateY(100%);
+        transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .backdrop.open .sheet { transform: translateY(0); }
+
+      .handle {
+        width: 36px;
+        height: 4px;
+        margin: 2px auto 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .sheet h2 {
+        margin: 0 0 14px;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+      }
+
+      .close-x {
+        position: absolute;
+        top: 14px;
+        right: 16px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--card-2);
+        color: var(--muted);
+        font-size: 18px;
+        display: grid;
+        place-items: center;
+      }
+
+      .field {
+        display: grid;
+        gap: 6px;
+        margin-top: 12px;
+      }
+
+      .field label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .field input,
+      .field select {
+        width: 100%;
+        height: 46px;
+        padding: 0 13px;
+        border-radius: 13px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        outline: none;
+        font-size: 14px;
+      }
+
+      .field input:focus,
+      .field select:focus { border-color: var(--mint); }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+
+      .chip {
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: var(--card-2);
+        border: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .chip:active { color: var(--text); border-color: var(--line-strong); }
+
+      .btn {
+        width: 100%;
+        height: 48px;
+        margin-top: 16px;
+        border-radius: 14px;
+        background: var(--text);
+        color: var(--bg);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .btn-ghost {
+        width: 100%;
+        height: 46px;
+        border-radius: 14px;
+        background: var(--card-2);
+        border: 1px solid var(--line);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .btn-del {
+        height: 48px;
+        margin-top: 16px;
+        padding: 0 18px;
+        border-radius: 14px;
+        background: var(--coral-soft);
+        color: var(--coral);
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .status {
+        min-height: 16px;
+        margin: 8px 0 0;
+        font-size: 12px;
+        color: var(--coral);
+      }
+
+      /* Undo toast */
+      .toast {
+        position: fixed;
+        z-index: 90;
+        left: 50%;
+        bottom: calc(90px + env(safe-area-inset-bottom));
+        transform: translate(-50%, 16px);
+        min-width: min(320px, calc(100vw - 32px));
+        padding: 8px 8px 8px 16px;
+        border-radius: 16px;
+        background: var(--card-active);
+        border: 1px solid var(--line-strong);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+        opacity: 0;
+        pointer-events: none;
+        transition: 180ms ease;
+      }
+
+      .toast.open {
+        transform: translate(-50%, 0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .toast button {
+        padding: 7px 12px;
+        border-radius: 10px;
+        background: var(--mint-soft);
+        color: var(--mint);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      @media (min-width: 700px) {
+        body { display: grid; place-items: center; background: #030405; }
+        .app {
+          width: min(410px, calc(100vw - 24px));
+          height: min(840px, calc(100vh - 24px));
+          border: 1px solid var(--line-strong);
+          border-radius: 34px;
+          box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+        }
+        .backdrop { border-radius: 34px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <header class="topbar">
+        <div class="brand"><span class="brand-dot"></span>MeFinance</div>
+        <div class="hdr-right">
+          <button class="hdr-pill icon" id="privacy-btn" type="button" aria-label="Скрыть суммы">◉</button>
+          <button class="hdr-pill num" id="rates-btn" type="button">
+            <span>$<b id="hdr-usd">—</b></span>
+            <span>€<b id="hdr-eur">—</b></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="views">
+        <!-- HOME -->
+        <section class="tab active" data-tab="home">
+          <article class="hero">
+            <div class="hero-top">
+              <span class="hero-label" id="balance-label">Баланс · UAH</span>
+              <div class="cur-seg" id="display-currency">
+                <button type="button" data-cur="UAH" class="active">₴</button>
+                <button type="button" data-cur="USD">$</button>
+                <button type="button" data-cur="EUR">€</button>
+              </div>
+            </div>
+            <div class="hero-sum num secret" id="total-balance">0 ₴</div>
+          </article>
+
+          <div class="actions">
+            <button type="button" class="act-btn income" data-quick="income"><span>＋</span><b>Доход</b></button>
+            <button type="button" class="act-btn expense" data-quick="expense"><span>−</span><b>Расход</b></button>
+            <button type="button" class="act-btn transfer" data-quick="transfer"><span>⇄</span><b>Перевод</b></button>
+          </div>
+
+          <div class="sec-head">
+            <h2>Последние операции</h2>
+            <button class="sec-link" type="button" data-open-tab="activity">Все</button>
+          </div>
+          <div class="list" id="home-tx"></div>
+        </section>
+
+        <!-- ACCOUNTS -->
+        <section class="tab" data-tab="accounts">
+          <div class="page-title">
+            <h1>Счета</h1>
+            <p id="account-count">0 источников</p>
+          </div>
+          <div class="accounts-toolbar">
+            <div class="seg mini" id="view-mode">
+              <button type="button" class="active" data-mode="actual">Факт</button>
+              <button type="button" data-mode="converted">В валюте</button>
+            </div>
+            <input id="account-search" class="search mini" type="search" placeholder="Поиск…">
+          </div>
+          <div class="list" id="account-list"></div>
+          <button type="button" class="btn-ghost" id="add-account-inline" style="margin-top:12px;">＋ Добавить счёт</button>
+        </section>
+
+        <!-- ACTIVITY -->
+        <section class="tab" data-tab="activity">
+          <div class="page-title">
+            <h1>Операции</h1>
+            <p>Вся история</p>
+          </div>
+          <input id="tx-search" class="search" type="search" placeholder="Поиск…">
+          <div class="seg" id="tx-filter" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px;">
+            <button type="button" class="active" data-filter="all">Все</button>
+            <button type="button" data-filter="income">Доходы</button>
+            <button type="button" data-filter="expense">Расходы</button>
+            <button type="button" data-filter="transfer">Перевод</button>
+          </div>
+          <div class="list" id="activity-tx"></div>
+        </section>
+
+        <!-- STATS -->
+        <section class="tab" data-tab="stats">
+          <div class="page-title">
+            <h1>Статистика</h1>
+            <p>Сводка в гривнах</p>
+          </div>
+          <div class="seg" id="stats-period" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px;">
+            <button type="button" data-period="week">Неделя</button>
+            <button type="button" class="active" data-period="month">Месяц</button>
+            <button type="button" data-period="year">Год</button>
+            <button type="button" data-period="all">Всё</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi income"><span>Доходы</span><strong class="num secret" id="st-income">0 ₴</strong></div>
+            <div class="kpi expense"><span>Расходы</span><strong class="num secret" id="st-expense">0 ₴</strong></div>
+            <div class="kpi"><span>Итог</span><strong class="num secret" id="st-net">0 ₴</strong></div>
+          </div>
+
+          <div class="sec-head"><h2>Категории расходов</h2></div>
+          <div class="list" id="category-list"></div>
+
+          <div class="sec-head"><h2>Данные</h2></div>
+          <div class="grid-2">
+            <button class="btn-ghost" id="export-btn" type="button">Экспорт JSON</button>
+            <button class="btn-ghost" id="import-btn" type="button">Импорт JSON</button>
+          </div>
+          <input id="import-file" type="file" accept="application/json" hidden>
+          <p class="status" id="stats-status" style="color:var(--mint);"></p>
+        </section>
+      </main>
+
+      <!-- Floating Dock -->
+      <div class="dock-wrap">
+        <nav class="dock" aria-label="Навигация">
+          <button class="dock-btn active" type="button" data-tab-btn="home"><span class="ico">⌂</span><span>Главная</span></button>
+          <button class="dock-btn" type="button" data-tab-btn="accounts"><span class="ico">▣</span><span>Счета</span></button>
+          <button class="dock-add" type="button" id="open-add" aria-label="Добавить">+</button>
+          <button class="dock-btn" type="button" data-tab-btn="activity"><span class="ico">↕</span><span>История</span></button>
+          <button class="dock-btn" type="button" data-tab-btn="stats"><span class="ico">◒</span><span>Статы</span></button>
+        </nav>
+      </div>
+
+
+      <!-- RATES SHEET -->
+      <div class="backdrop" id="rates-modal" hidden>
+        <div class="sheet">
+          <button class="close-x" type="button" data-close="rates-modal">×</button>
+          <div class="handle"></div>
+          <h2>Курсы валют</h2>
+          <button class="btn-ghost" id="refresh-nbu" type="button">Обновить по курсу НБУ</button>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field">
+              <label for="manual-usd">1 USD → UAH</label>
+              <input id="manual-usd" type="number" step="0.0001" min="0.0001" class="num">
+            </div>
+            <div class="field">
+              <label for="manual-eur">1 EUR → UAH</label>
+              <input id="manual-eur" type="number" step="0.0001" min="0.0001" class="num">
+            </div>
+          </div>
+          <p class="status" id="rates-status"></p>
+          <button class="btn" id="save-rates" type="button">Сохранить вручную</button>
+        </div>
+      </div>
+
+      <!-- CREATE / EDIT SHEET -->
+      <div class="backdrop" id="add-modal" hidden>
+        <div class="sheet">
+          <button class="close-x" type="button" data-close="add-modal">×</button>
+          <div class="handle"></div>
+          <h2 id="sheet-title">Новая запись</h2>
+          <div class="seg" style="margin-bottom:4px;">
+            <button type="button" class="active" data-create="transaction">Операция</button>
+            <button type="button" data-create="account">Счёт</button>
+          </div>
+
+          <form id="tx-form">
+            <input id="tx-id" type="hidden">
+            <div class="grid-2">
+              <div class="field">
+                <label for="tx-kind">Тип</label>
+                <select id="tx-kind">
+                  <option value="expense">Расход</option>
+                  <option value="income">Доход</option>
+                  <option value="transfer">Перевод</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tx-date">Дата</label>
+                <input id="tx-date" type="date" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="tx-category">Категория</label>
+            <div class="grid-2" style="grid-template-columns:1fr auto;">
+              <input id="tx-category" type="text" maxlength="80" placeholder="Введите категорию" required>
+              <button type="button" class="btn-ghost" id="add-category" style="width:46px;padding:0;">＋</button>
+            </div>
+            <div class="chips" id="cat-chips"></div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="tx-account">Счёт</label>
+                <select id="tx-account"></select>
+              </div>
+              <div class="field">
+                <label for="tx-currency">Валюта</label>
+                <select id="tx-currency">
+                  <option value="UAH">UAH</option>
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" id="tx-to-wrap" hidden>
+              <label for="tx-to-account">Счёт получателя</label>
+              <select id="tx-to-account"></select>
+            </div>
+            <div class="field">
+              <label for="tx-amount">Сумма</label>
+              <input id="tx-amount" class="num" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+              <div class="chips">
+                <button type="button" class="chip" data-add-amt="100">+100</button>
+                <button type="button" class="chip" data-add-amt="500">+500</button>
+                <button type="button" class="chip" data-add-amt="1000">+1000</button>
+                <button type="button" class="chip" data-set-amt="5000">5000</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="tx-note">Заметка</label>
+              <input id="tx-note" type="text" maxlength="200" placeholder="Необязательно">
+            </div>
+            <p class="status" id="tx-status"></p>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-del" id="tx-delete" type="button" hidden>Удалить</button>
+              <button class="btn" type="submit" id="tx-save" style="flex:1;">Сохранить</button>
+            </div>
+          </form>
+
+          <form id="acc-form" hidden>
+            <input id="acc-id" type="hidden">
+            <div class="field">
+              <label for="acc-name">Название счёта</label>
+              <input id="acc-name" type="text" maxlength="80" placeholder="monobank, Наличные" required>
+            </div>
+            <div class="field" id="acc-label-wrap" hidden>
+              <label for="acc-label">Название аккаунта</label>
+              <input id="acc-label" type="text" maxlength="80" placeholder="email или имя аккаунта">
+            </div>
+            <div class="field" id="acc-number-wrap">
+              <label for="acc-number">Номер карты</label>
+              <input id="acc-number" type="text" inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000">
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="acc-currency">Валюта</label>
+                <select id="acc-currency">
+                  <option value="UAH">UAH</option>
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="acc-amount">Баланс</label>
+                <input id="acc-amount" class="num" type="number" inputmode="decimal" step="0.01" placeholder="0.00" required>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="acc-type">Тип</label>
+                <select id="acc-type">
+                  <option value="Карта">Карта</option>
+                  <option value="Наличные">Наличные</option>
+                  <option value="Накопления">Накопления</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="acc-design">Дизайн карты</label>
+                <select id="acc-design">
+                  <option value="monobank">monobank чёрный</option>
+                  <option value="monobank-dark">monobank dark</option>
+                  <option value="monobank-blue">monobank cyan</option>
+                  <option value="privat">Privat24 зелёный</option>
+                  <option value="paypal">PayPal синий</option>
+                  <option value="courseforge">CourseForge фиолетовый</option>
+                  <option value="cash">Наличные золотой</option>
+                  <option value="savings-blue">Накопления синий</option>
+                  <option value="savings-purple">Накопления фиолетовый</option>
+                </select>
+              </div>
+            </div>
+            <p class="status" id="acc-status"></p>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-del" id="acc-delete" type="button" hidden>Удалить</button>
+              <button class="btn" type="submit" style="flex:1;">Сохранить счёт</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="toast" id="undo-toast" role="status" aria-live="polite">
+        <span id="undo-text">Операция удалена</span>
+        <button type="button" id="undo-button">Отменить</button>
+      </div>
+    </div>
+
+    <script>
+      const fmt = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      const symbols = { UAH: "₴", USD: "$", EUR: "€" };
+
+      const state = {
+        displayCurrency: localStorage.getItem("mf.cur") || "UAH",
+        viewMode: localStorage.getItem("mf.view") || "actual",
+        privacy: localStorage.getItem("mf.privacy") === "true",
+        filter: "all",
+        statsPeriod: localStorage.getItem("mf.period") || "month",
+        accounts: [],
+        transactions: [],
+        budgets: [],
+        goals: [],
+        recurring: [],
+        rates: { USD: 41.5, EUR: 48.3 },
+        undoPayload: null
+      };
+
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => document.querySelectorAll(s);
+      const formatMoney = (val, cur = "UAH") => `${fmt.format(Number(val) || 0)} ${symbols[cur] || cur}`;
+      const today = () => {
+        const d = new Date();
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      };
+
+      function convert(amount, from, to, rates = state.rates) {
+        if (from === to) return Number(amount);
+        const uah = from === "USD" ? amount * rates.USD : from === "EUR" ? amount * rates.EUR : Number(amount);
+        if (to === "USD") return uah / rates.USD;
+        if (to === "EUR") return uah / rates.EUR;
+        return uah;
+      }
+
+      function maskCardNumber(value) {
+        const digits = String(value || "").replace(/\D/g, "");
+        if (!digits) return "•••• •••• •••• ••••";
+        const last = digits.slice(-4).padStart(4, "•");
+        return `•••• •••• •••• ${last}`;
+      }
+
+      async function api(path, options = {}) {
+        const headers = new Headers(options.headers);
+        if (options.body) headers.set("Content-Type", "application/json");
+        const res = await fetch(path, { ...options, headers, cache: "no-store" });
+        const data = res.status !== 204 ? await res.json().catch(() => null) : null;
+        if (!res.ok) throw new Error(data?.detail || `Ошибка сервера (${res.status})`);
+        return data;
+      }
+
+      function openTab(name) {
+        $$(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === name));
+        $$("[data-tab-btn]").forEach((el) => el.classList.toggle("active", el.dataset.tabBtn === name));
+        $(".views").scrollTop = 0;
+      }
+
+      function openModal(id) {
+        const el = $(`#${id}`);
+        el.hidden = false;
+        requestAnimationFrame(() => el.classList.add("open"));
+      }
+
+      function closeModal(id) {
+        const el = $(`#${id}`);
+        el.classList.remove("open");
+        setTimeout(() => { if (!el.classList.contains("open")) el.hidden = true; }, 220);
+      }
+
+      function setCreateMode(mode) {
+        $$("[data-create]").forEach((b) => b.classList.toggle("active", b.dataset.create === mode));
+        $("#tx-form").hidden = mode !== "transaction";
+        $("#acc-form").hidden = mode !== "account";
+        $("#sheet-title").textContent = mode === "account"
+          ? ($("#acc-id").value ? "Изменить счёт" : "Новый счёт")
+          : ($("#tx-id").value ? "Изменить операцию" : "Новая операция");
+        if (mode === "account") setAccountTypeUI();
+      }
+
+      function renderCatChips(kind) {
+        const wrap = $("#cat-chips");
+        wrap.replaceChildren();
+        if (kind === "transfer") {
+          $("#tx-category").value = "Перевод";
+          return;
+        }
+        const customCategories = JSON.parse(localStorage.getItem("mf.categories") || "[]");
+        customCategories.forEach((name) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip";
+          btn.textContent = name;
+          btn.onclick = () => { $("#tx-category").value = name; };
+          wrap.append(btn);
+        });
+      }
+
+      function renderAccounts(total) {
+        const cur = state.displayCurrency;
+        $("#balance-label").textContent = `Баланс · ${cur}`;
+        $("#total-balance").textContent = formatMoney(convert(total, "UAH", cur), cur);
+        $("#hdr-usd").textContent = Number(state.rates.USD).toFixed(2);
+        $("#hdr-eur").textContent = Number(state.rates.EUR).toFixed(2);
+        $$("[data-cur]").forEach((b) => b.classList.toggle("active", b.dataset.cur === cur));
+        $$("[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.viewMode));
+
+        const n = state.accounts.length;
+        $("#account-count").textContent = `${n} ${n === 1 ? "источник" : n < 5 ? "источника" : "источников"}`;
+
+        const list = $("#account-list");
+        const fromSel = $("#tx-account");
+        const toSel = $("#tx-to-account");
+        list.className = "list accounts-grid";
+        list.replaceChildren();
+        fromSel.replaceChildren(new Option("Не привязывать", ""));
+        toSel.replaceChildren();
+
+        if (!n) {
+          list.innerHTML = `<div class="empty">Добавь первую карту или наличные</div>`;
+          return;
+        }
+
+        const search = ($("#account-search")?.value || "").trim().toLowerCase();
+        const filteredAccounts = state.accounts.filter((acc) =>
+          !search ||
+          acc.name.toLowerCase().includes(search) ||
+          acc.currency.toLowerCase().includes(search) ||
+          (acc.account_type || "").toLowerCase().includes(search)
+        );
+        if (search) {
+          $("#account-count").textContent =
+            `${filteredAccounts.length} из ${n} ${n === 1 ? "источника" : "источников"}`;
+        }
+        if (!filteredAccounts.length) {
+          list.innerHTML = `<div class="empty">Ничего не найдено</div>`;
+        }
+
+        filteredAccounts.forEach((acc) => {
+          const row = document.createElement("article");
+          const nameKey = acc.name.toLowerCase();
+          let cardClass = acc.color && acc.color !== "slate"
+            ? `account-card-${acc.color}`
+            : "";
+          if (!cardClass) {
+            if (nameKey.includes("mono") || nameKey.includes("основ")) cardClass = "account-card-monobank";
+            else if (nameKey.includes("приват")) cardClass = "account-card-privat";
+            else if (nameKey.includes("paypal") || nameKey.includes("доллар")) cardClass = "account-card-paypal";
+            else if (nameKey.includes("course") || nameKey.includes("курс")) cardClass = "account-card-courseforge";
+            else if (nameKey.includes("налич")) cardClass = "account-card-cash";
+          }
+          row.className = `row account-card ${cardClass}`;
+          const shownAmt = state.viewMode === "converted" ? convert(acc.amount, acc.currency, cur) : acc.amount;
+          const shownCur = state.viewMode === "converted" ? cur : acc.currency;
+          row.innerHTML = `
+            <div class="row-body">
+              <div class="card-brand"></div>
+              <div class="card-account-label"></div>
+              <div class="card-chip"></div>
+              <div class="card-number num"></div>
+            </div>
+            <div class="card-meta">
+              <div class="card-type"></div>
+              <div class="card-circles"><i></i><i></i></div>
+            </div>
+            <div class="row-val num secret">${formatMoney(shownAmt, shownCur)}</div>
+          `;
+          const design = acc.color || "";
+          row.querySelector(".card-brand").textContent =
+            design === "paypal" ? "PayPal"
+            : design === "courseforge" ? "courseforge"
+            : design === "cash" || design === "cash-green" || design === "cash-gold" ? "Наличные"
+            : design === "privat" ? "Privat24"
+            : acc.name;
+          row.querySelector(".card-account-label").textContent =
+            design === "paypal" || design === "courseforge"
+              ? (acc.account_label || "ACCOUNT")
+              : (design === "cash" || design === "cash-green" || design === "cash-gold")
+                ? (acc.account_label || "Наличные деньги")
+              : "";
+          row.querySelector(".card-type").textContent = acc.account_type === "Наличные"
+            ? "CASH"
+            : acc.account_type === "Накопления"
+              ? (design === "courseforge" ? "SAVINGS / Накопительный" : "SAVINGS")
+              : acc.currency;
+          row.querySelector(".card-number").textContent =
+            acc.account_type === "Карта"
+              ? maskCardNumber(acc.card_number)
+              : "";
+          row.onclick = () => {
+            $("#acc-id").value = acc.id;
+            $("#acc-name").value = acc.name;
+            $("#acc-currency").value = acc.currency;
+            $("#acc-amount").value = acc.amount;
+            $("#acc-type").value = acc.account_type || "Карта";
+            $("#acc-number").value = acc.card_number || "";
+            $("#acc-label").value = acc.account_label || "";
+            $("#acc-design").value =
+              acc.color && acc.color !== "slate" ? acc.color : "monobank";
+            $("#acc-delete").hidden = false;
+            $("#acc-status").textContent = "";
+            setAccountTypeUI();
+            setCreateMode("account");
+            openModal("add-modal");
+          };
+          list.append(row);
+
+          const opt1 = new Option(`${acc.name} (${acc.currency})`, acc.id);
+          opt1.dataset.currency = acc.currency;
+          fromSel.append(opt1);
+
+          const opt2 = new Option(`${acc.name} (${acc.currency})`, acc.id);
+          opt2.dataset.currency = acc.currency;
+          toSel.append(opt2);
+        });
+      }
+
+      function createTxRow(tx) {
+        const row = document.createElement("article");
+        row.className = "row";
+        const iconChar = tx.kind === "income" ? "↙" : tx.kind === "transfer" ? "⇄" : "↗";
+        const sign = tx.kind === "income" ? "+" : (tx.kind === "expense" || tx.kind === "transfer") ? "−" : "";
+        const amountClass = tx.kind === "transfer" ? "expense" : tx.kind;
+        row.innerHTML = `
+          <div class="row-ico ${tx.kind}">${iconChar}</div>
+          <div class="row-body">
+            <div class="row-title"></div>
+            <div class="row-sub"></div>
+          </div>
+          <div class="row-val ${amountClass} num secret">${sign}${formatMoney(tx.amount, tx.currency)}</div>
+        `;
+        row.querySelector(".row-title").textContent = tx.category;
+        row.querySelector(".row-sub").textContent = `${tx.happened_at}${tx.note ? " · " + tx.note : ""}`;
+        row.onclick = () => openTxEditor(tx);
+        return row;
+      }
+
+      function openTxEditor(tx) {
+        $("#tx-id").value = tx.id;
+        $("#tx-kind").value = tx.kind;
+        $("#tx-kind").dispatchEvent(new Event("change"));
+        $("#tx-category").value = tx.category;
+        $("#tx-account").value = tx.account_id || "";
+        const acc = state.accounts.find((i) => String(i.id) === String(tx.account_id));
+        $("#tx-currency").value = acc ? acc.currency : tx.currency;
+        $("#tx-to-account").value = tx.to_account_id || "";
+        $("#tx-amount").value = tx.amount;
+        $("#tx-note").value = tx.note || "";
+        $("#tx-date").value = (tx.happened_at || today()).slice(0, 10);
+        $("#tx-status").textContent = "";
+        $("#tx-delete").hidden = false;
+        $("#tx-save").textContent = "Сохранить";
+        setCreateMode("transaction");
+        openModal("add-modal");
+      }
+
+
+      function renderFilteredTx() {
+        const q = $("#tx-search").value.trim().toLowerCase();
+        const wrap = $("#activity-tx");
+        wrap.replaceChildren();
+        const items = state.transactions.filter((tx) => {
+          if (state.filter !== "all" && tx.kind !== state.filter) return false;
+          if (!q) return true;
+          return `${tx.category} ${tx.note || ""}`.toLowerCase().includes(q);
+        });
+        if (!items.length) {
+          wrap.innerHTML = `<div class="empty">Операции не найдены</div>`;
+          return;
+        }
+        items.forEach((tx) => wrap.append(createTxRow(tx)));
+      }
+
+      function renderTransactions(data) {
+        state.transactions = data.transactions || [];
+        const now = new Date();
+        const filtered = state.transactions.filter((tx) => {
+          if (state.statsPeriod === "all") return true;
+          const d = new Date(tx.happened_at);
+          if (Number.isNaN(d.getTime())) return true;
+          if (state.statsPeriod === "week") return d >= new Date(now.getTime() - 7 * 86400000);
+          if (state.statsPeriod === "year") return d.getFullYear() === now.getFullYear();
+          return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+        });
+
+        let inc = 0, exp = 0;
+        const cats = {};
+        filtered.forEach((tx) => {
+          const v = Number(tx.uah_amount) || 0;
+          if (tx.kind === "income") inc += v;
+          if (tx.kind === "expense") {
+            exp += v;
+            cats[tx.category] = (cats[tx.category] || 0) + v;
+          }
+        });
+        $("#st-income").textContent = formatMoney(inc);
+        $("#st-expense").textContent = formatMoney(exp);
+        $("#st-net").textContent = formatMoney(inc - exp);
+
+        const home = $("#home-tx");
+        home.replaceChildren();
+        if (!state.transactions.length) home.innerHTML = `<div class="empty">Операций пока нет</div>`;
+        else state.transactions.slice(0, 6).forEach((tx) => home.append(createTxRow(tx)));
+
+        renderFilteredTx();
+
+        const catWrap = $("#category-list");
+        catWrap.replaceChildren();
+        const entries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+        if (!entries.length) {
+          catWrap.innerHTML = `<div class="empty">Нет расходов за период</div>`;
+        } else {
+          entries.forEach(([name, val]) => {
+            const pct = exp > 0 ? Math.round((val / exp) * 100) : 0;
+            const el = document.createElement("div");
+            el.className = "prog-card";
+            el.style.cursor = "default";
+            el.innerHTML = `
+              <div class="prog-top"><b></b><span class="num secret">${formatMoney(val)} · ${pct}%</span></div>
+              <div class="bar"><i style="width:${pct}%"></i></div>
+            `;
+            el.querySelector("b").textContent = name;
+            catWrap.append(el);
+          });
+        }
+      }
+
+      let undoTimer = null;
+      function showUndo(payload, text) {
+        state.undoPayload = payload;
+        $("#undo-text").textContent = text;
+        $("#undo-toast").classList.add("open");
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => $("#undo-toast").classList.remove("open"), 5000);
+      }
+
+      async function load() {
+        try {
+          const [accData, txData] = await Promise.all([
+            api("/api/accounts"),
+            api("/api/transactions")
+          ]);
+          state.accounts = accData.accounts || [];
+          state.rates = accData.rates || state.rates;
+          renderAccounts(accData.total || 0);
+          renderTransactions(txData);
+        } catch (err) {
+          console.warn("Sync error:", err.message);
+        }
+      }
+
+      $$("[data-tab-btn]").forEach((b) => b.onclick = () => openTab(b.dataset.tabBtn));
+      $$("[data-open-tab]").forEach((b) => b.onclick = () => openTab(b.dataset.openTab));
+      $$("[data-close]").forEach((b) => b.onclick = () => closeModal(b.dataset.close));
+      $$(".backdrop").forEach((m) => m.onclick = (e) => { if (e.target === m) closeModal(m.id); });
+
+      $("#privacy-btn").onclick = () => {
+        const on = $("#app").classList.toggle("privacy-mode");
+        $("#privacy-btn").textContent = on ? "◌" : "◉";
+        state.privacy = on;
+        localStorage.setItem("mf.privacy", String(on));
+      };
+
+      $("#undo-button").onclick = async () => {
+        if (!state.undoPayload) return;
+        try {
+          await api("/api/transactions", { method: "POST", body: JSON.stringify(state.undoPayload) });
+          $("#undo-toast").classList.remove("open");
+          state.undoPayload = null;
+          await load();
+        } catch (err) {
+          $("#undo-text").textContent = err.message;
+        }
+      };
+
+      $("#open-add").onclick = () => {
+        $("#acc-id").value = "";
+        $("#acc-delete").hidden = true;
+        $("#tx-id").value = "";
+        $("#tx-delete").hidden = true;
+        $("#tx-save").textContent = "Сохранить";
+        $("#tx-status").textContent = "";
+        setCreateMode("transaction");
+        renderCatChips($("#tx-kind").value);
+        openModal("add-modal");
+      };
+
+      $("#add-account-inline").onclick = () => {
+        $("#acc-id").value = "";
+        $("#acc-form").reset();
+        $("#acc-delete").hidden = true;
+        $("#acc-status").textContent = "";
+        $("#acc-design").value = "monobank";
+        $("#acc-number").value = "";
+        $("#acc-label").value = "";
+        setAccountTypeUI();
+        setCreateMode("account");
+        openModal("add-modal");
+      };
+
+      function setAccountTypeUI() {
+        const type = $("#acc-type").value;
+        const numberWrap = $("#acc-number-wrap");
+        numberWrap.hidden = type !== "Карта";
+
+        const designs = {
+          "Карта": [
+            ["monobank", "monobank — светлая"],
+            ["monobank-dark", "monobank — тёмная"],
+            ["monobank-blue", "monobank — голубая"],
+            ["monobank-angled", "monobank — угловая"],
+          ],
+          "Наличные": [
+            ["cash", "Cash Card"],
+            ["cash-green", "Cash зелёная"],
+            ["cash-gold", "Cash золотая"],
+          ],
+          "Накопления": [
+            ["paypal", "PayPal"],
+            ["courseforge", "CourseForge"],
+            ["savings-blue", "Накопления синяя"],
+            ["savings-purple", "Накопления фиолетовая"],
+          ],
+        };
+        const current = $("#acc-design").value;
+        $("#acc-design").replaceChildren(
+          ...designs[type].map(([value, label]) => new Option(label, value))
+        );
+        if (designs[type].some(([value]) => value === current)) {
+          $("#acc-design").value = current;
+        }
+        updateAccountLabelField();
+      }
+
+      $("#acc-type").onchange = setAccountTypeUI;
+      $("#acc-design").onchange = updateAccountLabelField;
+
+      function updateAccountLabelField() {
+        const design = $("#acc-design").value;
+        $("#acc-label-wrap").hidden =
+          design !== "paypal" && design !== "courseforge";
+      }
+
+      $$("[data-create]").forEach((b) => b.onclick = () => setCreateMode(b.dataset.create));
+
+      $$("[data-quick]").forEach((b) => b.onclick = () => {
+        $("#tx-id").value = "";
+        $("#tx-delete").hidden = true;
+        $("#tx-save").textContent = "Сохранить";
+        $("#tx-kind").value = b.dataset.quick;
+        $("#tx-kind").dispatchEvent(new Event("change"));
+        setCreateMode("transaction");
+        openModal("add-modal");
+      });
+
+      $("#tx-kind").onchange = (e) => {
+        const isTr = e.target.value === "transfer";
+        $("#tx-to-wrap").hidden = !isTr;
+        if (isTr) $("#tx-category").value = "Перевод";
+        renderCatChips(e.target.value);
+      };
+
+      $("#add-category").onclick = () => {
+        const name = $("#tx-category").value.trim();
+        if (!name) return;
+        const categories = JSON.parse(localStorage.getItem("mf.categories") || "[]");
+        if (!categories.includes(name)) {
+          categories.push(name);
+          localStorage.setItem("mf.categories", JSON.stringify(categories));
+          renderCatChips($("#tx-kind").value);
+        }
+      };
+
+      $("#tx-account").onchange = (e) => {
+        const cur = e.target.selectedOptions[0]?.dataset.currency;
+        if (cur) $("#tx-currency").value = cur;
+      };
+
+      $$("[data-add-amt]").forEach((b) => b.onclick = () => {
+        $("#tx-amount").value = String((Number($("#tx-amount").value) || 0) + Number(b.dataset.addAmt));
+      });
+      $$("[data-set-amt]").forEach((b) => b.onclick = () => { $("#tx-amount").value = b.dataset.setAmt; });
+
+      $$("[data-cur]").forEach((b) => b.onclick = () => {
+        state.displayCurrency = b.dataset.cur;
+        localStorage.setItem("mf.cur", state.displayCurrency);
+        load();
+      });
+
+      $$("[data-mode]").forEach((b) => b.onclick = () => {
+        state.viewMode = b.dataset.mode;
+        localStorage.setItem("mf.view", state.viewMode);
+        load();
+      });
+
+      $("#account-search").oninput = () => load();
+
+      $$("[data-filter]").forEach((b) => b.onclick = () => {
+        state.filter = b.dataset.filter;
+        $$("[data-filter]").forEach((x) => x.classList.toggle("active", x === b));
+        renderFilteredTx();
+      });
+
+      $$("[data-period]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.period === state.statsPeriod);
+        b.onclick = () => {
+          state.statsPeriod = b.dataset.period;
+          localStorage.setItem("mf.period", state.statsPeriod);
+          $$("[data-period]").forEach((x) => x.classList.toggle("active", x === b));
+          load();
+        };
+      });
+
+
+      $("#tx-search").oninput = renderFilteredTx;
+
+      $("#rates-btn")?.addEventListener("click", () => {
+        $("#manual-usd").value = state.rates.USD;
+        $("#manual-eur").value = state.rates.EUR;
+        $("#rates-status").textContent = "";
+        openModal("rates-modal");
+      });
+
+      $("#refresh-nbu").onclick = async () => {
+        try {
+          const data = await fetch("https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json").then((r) => r.json());
+          const usd = data.find((i) => i.cc === "USD");
+          const eur = data.find((i) => i.cc === "EUR");
+          if (!usd || !eur) throw new Error("Курсы НБУ не найдены");
+          await api("/api/rates", { method: "POST", body: JSON.stringify({ usd: String(usd.rate), eur: String(eur.rate) }) });
+          closeModal("rates-modal");
+          await load();
+        } catch (e) { $("#rates-status").textContent = e.message; }
+      };
+
+      $("#save-rates").onclick = async () => {
+        try {
+          await api("/api/rates", {
+            method: "POST",
+            body: JSON.stringify({ usd: $("#manual-usd").value, eur: $("#manual-eur").value })
+          });
+          closeModal("rates-modal");
+          await load();
+        } catch (e) { $("#rates-status").textContent = e.message; }
+      };
+
+      $("#tx-form").onsubmit = async (e) => {
+        e.preventDefault();
+        $("#tx-status").textContent = "";
+        try {
+          const txId = $("#tx-id").value;
+          const kind = $("#tx-kind").value;
+          const srcId = $("#tx-account").value;
+          const toId = $("#tx-to-account").value;
+          const amount = Number($("#tx-amount").value);
+          const src = state.accounts.find((a) => String(a.id) === String(srcId));
+          const dst = state.accounts.find((a) => String(a.id) === String(toId));
+          const converted_amount = kind === "transfer" && src && dst
+            ? convert(amount, src.currency, dst.currency, state.rates)
+            : null;
+          await api(txId ? `/api/transactions/${txId}` : "/api/transactions", {
+            method: txId ? "PUT" : "POST",
+            body: JSON.stringify({
+              kind,
+              category: $("#tx-category").value.trim(),
+              account_id: srcId ? Number(srcId) : null,
+              to_account_id: kind === "transfer" && toId ? Number(toId) : null,
+              converted_amount,
+              currency: $("#tx-currency").value,
+              amount: String(amount),
+              note: $("#tx-note").value.trim(),
+              happened_at: $("#tx-date").value
+            })
+          });
+          e.target.reset();
+          $("#tx-id").value = "";
+          $("#tx-delete").hidden = true;
+          $("#tx-save").textContent = "Сохранить";
+          $("#tx-date").value = today();
+          closeModal("add-modal");
+          await load();
+        } catch (err) { $("#tx-status").textContent = err.message; }
+      };
+
+      $("#tx-delete").onclick = async () => {
+        const id = $("#tx-id").value;
+        if (!id || !confirm("Удалить операцию?")) return;
+        try {
+          const tx = state.transactions.find((i) => String(i.id) === String(id));
+          const payload = tx ? {
+            kind: tx.kind, amount: tx.amount, currency: tx.currency, category: tx.category,
+            account_id: tx.account_id, to_account_id: tx.to_account_id,
+            converted_amount: tx.converted_amount, note: tx.note || "", happened_at: tx.happened_at
+          } : null;
+          await api(`/api/transactions/${id}`, { method: "DELETE" });
+          $("#tx-id").value = "";
+          $("#tx-delete").hidden = true;
+          closeModal("add-modal");
+          if (payload) showUndo(payload, "Операция удалена");
+          await load();
+        } catch (err) { $("#tx-status").textContent = err.message; }
+      };
+
+      $("#acc-form").onsubmit = async (e) => {
+        e.preventDefault();
+        $("#acc-status").textContent = "";
+        try {
+          const id = $("#acc-id").value;
+          await api(id ? `/api/accounts/${id}` : "/api/accounts", {
+            method: id ? "PUT" : "POST",
+            body: JSON.stringify({
+              name: $("#acc-name").value.trim(),
+              amount: $("#acc-amount").value,
+              currency: $("#acc-currency").value,
+              account_type: $("#acc-type").value,
+              icon: "",
+              color: $("#acc-design").value,
+              card_number: $("#acc-number").value.trim(),
+              account_label: $("#acc-label").value.trim()
+            })
+          });
+          e.target.reset();
+          $("#acc-id").value = "";
+          $("#acc-delete").hidden = true;
+          closeModal("add-modal");
+          await load();
+        } catch (err) { $("#acc-status").textContent = err.message; }
+      };
+
+      $("#acc-delete").onclick = async () => {
+        const id = $("#acc-id").value;
+        if (!id || !confirm("Удалить счёт?")) return;
+        try {
+          await api(`/api/accounts/${id}`, { method: "DELETE" });
+          $("#acc-id").value = "";
+          $("#acc-delete").hidden = true;
+          closeModal("add-modal");
+          await load();
+        } catch (err) { $("#acc-status").textContent = err.message; }
+      };
+
+      $("#export-btn").onclick = async () => {
+        try {
+          const [accounts, transactions] = await Promise.all([api("/api/accounts"), api("/api/transactions")]);
+          const blob = new Blob([JSON.stringify({
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            accounts: accounts.accounts,
+            transactions: transactions.transactions,
+            rates: transactions.rates
+          }, null, 2)], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `mefinance-${today()}.json`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+          $("#stats-status").textContent = "Копия сохранена";
+        } catch (e) { $("#stats-status").textContent = e.message; }
+      };
+
+      $("#import-btn").onclick = () => $("#import-file").click();
+      $("#import-file").onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const backup = JSON.parse(await file.text());
+          if (!Array.isArray(backup.accounts) || !Array.isArray(backup.transactions)) throw new Error();
+          await api("/api/import", {
+            method: "POST",
+            body: JSON.stringify({
+              accounts: backup.accounts,
+              transactions: backup.transactions.map((tx) => ({
+                kind: tx.kind, amount: tx.amount, currency: tx.currency, category: tx.category,
+                account_id: tx.account_id, to_account_id: tx.to_account_id,
+                converted_amount: tx.converted_amount, note: tx.note || "",
+                happened_at: String(tx.happened_at).replace(" ", "T").slice(0, 16)
+              }))
+            })
+          });
+          if (backup.rates?.USD && backup.rates?.EUR) {
+            await api("/api/rates", { method: "POST", body: JSON.stringify({ usd: backup.rates.USD, eur: backup.rates.EUR }) });
+          }
+          $("#stats-status").textContent = "Копия восстановлена";
+          await load();
+        } catch {
+          $("#stats-status").textContent = "Ошибка импорта";
+        }
+        e.target.value = "";
+      };
+
+      $("#tx-date").value = today();
+      if (state.privacy) {
+        $("#app").classList.add("privacy-mode");
+        $("#privacy-btn").textContent = "◌";
+      }
+      load();
+      window.addEventListener("focus", load);
+      setInterval(() => { if (!document.hidden) load(); }, 10000);
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
+      const updateNet = () => {
+        $("#privacy-btn").title = navigator.onLine ? "Онлайн" : "Офлайн";
+      };
+      window.addEventListener("online", updateNet);
+      window.addEventListener("offline", updateNet);
+      updateNet();
+    </script>
+  </body>
+</html>
